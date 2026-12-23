@@ -1,9 +1,46 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { isSupabaseConfigured } from '../../lib/supabaseClient.js'
+import { getStudentDashboardStats } from '../../services/dashboard.js'
+
+const formatStat = (value, loading) => {
+  if (loading) return '…'
+  return value === null || value === undefined ? '—' : value
+}
 
 export default function StudentDashboard() {
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
   const displayName = profile?.full_name || 'Student'
+
+  const [stats, setStats] = useState({
+    savedCourses: null,
+    recentResources: null,
+    myUploads: null,
+  })
+  const [loadingStats, setLoadingStats] = useState(Boolean(isSupabaseConfigured && user?.id))
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !user?.id) {
+      setLoadingStats(false)
+      return
+    }
+
+    let active = true
+    setLoadingStats(true)
+
+    getStudentDashboardStats(user.id, profile)
+      .then((nextStats) => {
+        if (active) setStats(nextStats)
+      })
+      .finally(() => {
+        if (active) setLoadingStats(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [user?.id, profile])
 
   return (
     <div style={{ display: 'grid', gap: '1.5rem' }}>
@@ -23,7 +60,9 @@ export default function StudentDashboard() {
       <section className="grid">
         <div className="card">
           <p className="muted" style={{ margin: '0 0 0.35rem', fontSize: '0.9rem' }}>Saved courses</p>
-          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--navy)' }}>—</h2>
+          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--navy)' }}>
+            {formatStat(stats.savedCourses, loadingStats)}
+          </h2>
           <p className="muted" style={{ margin: '0.5rem 0 0', fontSize: '0.85rem' }}>
             Bookmark courses from the Courses page to pin them here.
           </p>
@@ -31,7 +70,9 @@ export default function StudentDashboard() {
 
         <div className="card">
           <p className="muted" style={{ margin: '0 0 0.35rem', fontSize: '0.9rem' }}>Recent resources</p>
-          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--primary)' }}>—</h2>
+          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--primary)' }}>
+            {formatStat(stats.recentResources, loadingStats)}
+          </h2>
           <p className="muted" style={{ margin: '0.5rem 0 0', fontSize: '0.85rem' }}>
             New lecture notes and past questions for your level will show up here.
           </p>
@@ -39,7 +80,9 @@ export default function StudentDashboard() {
 
         <div className="card">
           <p className="muted" style={{ margin: '0 0 0.35rem', fontSize: '0.9rem' }}>My uploads</p>
-          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--success)' }}>—</h2>
+          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--success)' }}>
+            {formatStat(stats.myUploads, loadingStats)}
+          </h2>
           <p className="muted" style={{ margin: '0.5rem 0 0', fontSize: '0.85rem' }}>
             Track pending and lecturer-verified submissions.
           </p>

@@ -1,9 +1,46 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { isSupabaseConfigured } from '../../lib/supabaseClient.js'
+import { getLecturerDashboardStats } from '../../services/dashboard.js'
+
+const formatStat = (value, loading) => {
+  if (loading) return '…'
+  return value === null || value === undefined ? '—' : value
+}
 
 export default function LecturerDashboard() {
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
   const displayName = profile?.full_name || 'Lecturer'
+
+  const [stats, setStats] = useState({
+    awaitingReview: null,
+    myCourses: null,
+    verifiedResources: null,
+  })
+  const [loadingStats, setLoadingStats] = useState(Boolean(isSupabaseConfigured && user?.id))
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !user?.id) {
+      setLoadingStats(false)
+      return
+    }
+
+    let active = true
+    setLoadingStats(true)
+
+    getLecturerDashboardStats(profile)
+      .then((nextStats) => {
+        if (active) setStats(nextStats)
+      })
+      .finally(() => {
+        if (active) setLoadingStats(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [user?.id, profile])
 
   return (
     <div style={{ display: 'grid', gap: '1.5rem' }}>
@@ -23,7 +60,9 @@ export default function LecturerDashboard() {
       <section className="grid">
         <div className="card">
           <p className="muted" style={{ margin: '0 0 0.35rem', fontSize: '0.9rem' }}>Awaiting review</p>
-          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--gold)' }}>—</h2>
+          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--gold)' }}>
+            {formatStat(stats.awaitingReview, loadingStats)}
+          </h2>
           <p className="muted" style={{ margin: '0.5rem 0 0', fontSize: '0.85rem' }}>
             Student uploads queued for lecturer verification.
           </p>
@@ -31,7 +70,9 @@ export default function LecturerDashboard() {
 
         <div className="card">
           <p className="muted" style={{ margin: '0 0 0.35rem', fontSize: '0.9rem' }}>My courses</p>
-          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--navy)' }}>—</h2>
+          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--navy)' }}>
+            {formatStat(stats.myCourses, loadingStats)}
+          </h2>
           <p className="muted" style={{ margin: '0.5rem 0 0', fontSize: '0.85rem' }}>
             Courses assigned to your department and account.
           </p>
@@ -39,7 +80,9 @@ export default function LecturerDashboard() {
 
         <div className="card">
           <p className="muted" style={{ margin: '0 0 0.35rem', fontSize: '0.9rem' }}>Verified resources</p>
-          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--success)' }}>—</h2>
+          <h2 style={{ margin: 0, fontSize: '1.75rem', color: 'var(--success)' }}>
+            {formatStat(stats.verifiedResources, loadingStats)}
+          </h2>
           <p className="muted" style={{ margin: '0.5rem 0 0', fontSize: '0.85rem' }}>
             Total notes, slides, and past questions approved.
           </p>
