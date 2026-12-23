@@ -1,39 +1,87 @@
-// Keeps track of who is logged in, and whether they are a student or a lecturer.
-// Use it in any component with:  const { user, profile, loading } = useAuth()
+// Keeps track of auth session + `profiles` row so guards wait for both.
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
 import { getProfile } from '../services/auth.js'
 
-const AuthContext = createContext(null)
+const AuthContext = createContext({
+  user: null,
+  profile: null,
+  role: null,
+  loading: false,
+  profileError: null,
+})
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)       // Supabase auth user (email, id)
-  const [profile, setProfile] = useState(null) // Row from the `profiles` table (full_name, role, ...)
+  const [user, setUser] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [profileError, setProfileError] = useState(null)
   const [loading, setLoading] = useState(Boolean(supabase))
 
   useEffect(() => {
-    if (!supabase) return
-
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null)
+    if (!supabase) {
       setLoading(false)
+      return
+    }
+
+    let active = true
+
+    async function syncSession(session) {
+      const nextUser = session?.user ?? null
+      if (!active) return
+
+      setUser(nextUser)
+      setProfileError(null)
+
+      if (!nextUser) {
+        setProfile(null)
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+      try {
+        const nextProfile = await getProfile(nextUser.id)
+        if (!active) return
+        setProfile(nextProfile)
+      } catch (err) {
+        if (!active) return
+        setProfile(null)
+        setProfileError(err)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return
+      if (error) {
+        setUser(null)
+        setProfile(null)
+        setProfileError(error)
+        setLoading(false)
+        return
+      }
+      syncSession(data.session)
     })
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
+      syncSession(session)
     })
-    return () => listener.subscription.unsubscribe()
+
+    return () => {
+      active = false
+      listener.subscription.unsubscribe()
+    }
   }, [])
 
-  useEffect(() => {
-    if (!user) {
-      setProfile(null)
-      return
-    }
-    getProfile(user.id).then(setProfile).catch(() => setProfile(null))
-  }, [user])
+  const value = {
+    user,
+    profile,
+    role: profile?.role ?? null,
+    loading,
+    profileError,
+  }
 
-  const value = { user, profile, role: profile?.role ?? null, loading }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
