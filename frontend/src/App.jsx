@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Home from './pages/Home.jsx'
@@ -13,12 +13,17 @@ import VerifyQueue from './pages/resources/VerifyQueue.jsx'
 import Search from './pages/search/Search.jsx'
 import NotFound from './pages/NotFound.jsx'
 
+const FULL_BLEED_PATHS = new Set(['/login', '/signup', '/dashboard'])
+
 // All pages of the app. Add new pages here.
 export default function App() {
+  const { pathname } = useLocation()
+  const isFullBleed = FULL_BLEED_PATHS.has(pathname)
+
   return (
     <>
-      <Navbar />
-      <main className="container">
+      {!isFullBleed && <Navbar />}
+      <main className={isFullBleed ? 'container figma-shell-container' : 'container'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />

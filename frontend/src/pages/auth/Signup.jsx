@@ -9,6 +9,8 @@ export default function Signup() {
   const [form, setForm] = useState({
     fullName: '',
     email: '',
+    department: 'Computer Science',
+    level: 'Level 300',
     password: '',
     role: 'student',
   })
@@ -22,7 +24,12 @@ export default function Signup() {
     setError('')
     setLoading(true)
     try {
-      await signUp(form)
+      await signUp({
+        fullName: form.fullName,
+        email: form.email,
+        password: form.password,
+        role: form.role,
+      })
       navigate('/dashboard')
     } catch (err) {
       setError(err.message)
@@ -32,91 +39,119 @@ export default function Signup() {
   }
 
   return (
-    <div className="auth-page">
-      <aside className="auth-hero">
-        <div className="auth-brand">
-          Campus <span>Learning Hub</span>
-        </div>
+    <div className="figma-auth-shell">
+      <header className="figma-auth-topbar">
+        <Link to="/" className="figma-brand-lockup">
+          <span className="figma-brand-badge">CH</span>
+          <span>
+            <strong>CAMPUS HUB</strong>
+            <small>E-LEARNING RESOURCE HUB</small>
+          </span>
+        </Link>
+        <Link to="/" className="figma-ghost-btn">Back to home</Link>
+      </header>
 
-        <div>
-          <h2>Join your<br />academic hub.</h2>
+      <div className="figma-auth-grid">
+        <aside className="figma-auth-navy">
+          <div className="figma-navy-icon">🎓</div>
+          <p className="figma-eyebrow">CAMPUS HUB / UNIVERSITY PORTAL</p>
+          <h2>The campus library,<br />wherever you learn.</h2>
           <p>
-            Share lecture notes, browse past questions, and stay organised by course code.
+            Discover trusted resources, share what you know, and make learning easier for the whole university.
           </p>
-        </div>
+          <ul className="figma-feature-list">
+            <li>Course materials in one place</li>
+            <li>Lecturer-reviewed submissions</li>
+            <li>Downloads designed for limited data</li>
+          </ul>
+        </aside>
 
-        <div className="auth-tagline-card">
-          <strong>LEARN • SHARE • SUCCEED</strong>
-          <span>Built for low-bandwidth campus access.</span>
-        </div>
-      </aside>
+        <section className="figma-auth-form-pane">
+          <div className="figma-auth-card">
+            <SetupNotice />
+            <p className="figma-kicker">JOIN THE LIBRARY</p>
+            <h1>Create your account</h1>
+            <p className="figma-subcopy">Use your university email to set up your account.</p>
 
-      <section className="auth-panel">
-        <div className="auth-card">
-          <SetupNotice />
-          <h1>Create an account</h1>
-          <p className="auth-subtitle">Choose your role and start using Campus Hub.</p>
+            <form onSubmit={handleSubmit}>
+              <div className="field">
+                <label htmlFor="signup-name">Full name</label>
+                <input
+                  id="signup-name"
+                  placeholder="e.g. Ama Mensah"
+                  value={form.fullName}
+                  onChange={update('fullName')}
+                  required
+                />
+              </div>
 
-          <form onSubmit={handleSubmit}>
-            <div className="field">
-              <label htmlFor="signup-name">Full name</label>
-              <input
-                id="signup-name"
-                placeholder="e.g. Ama Mensah"
-                value={form.fullName}
-                onChange={update('fullName')}
-                required
-              />
-            </div>
+              <div className="field">
+                <label htmlFor="signup-email">University email</label>
+                <input
+                  id="signup-email"
+                  type="email"
+                  placeholder="name@st.ug.edu.gh"
+                  value={form.email}
+                  onChange={update('email')}
+                  required
+                />
+              </div>
 
-            <div className="field">
-              <label htmlFor="signup-email">University email</label>
-              <input
-                id="signup-email"
-                type="email"
-                placeholder="student@university.edu"
-                value={form.email}
-                onChange={update('email')}
-                required
-              />
-            </div>
+              <div className="figma-two-col">
+                <div className="field">
+                  <label htmlFor="signup-dept">Department</label>
+                  <select id="signup-dept" value={form.department} onChange={update('department')}>
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Information Technology">Information Technology</option>
+                    <option value="Mathematics">Mathematics</option>
+                  </select>
+                </div>
 
-            <div className="field">
-              <label htmlFor="signup-password">Password</label>
-              <input
-                id="signup-password"
-                type="password"
-                placeholder="Minimum 6 characters"
-                value={form.password}
-                onChange={update('password')}
-                minLength={6}
-                required
-              />
-            </div>
+                <div className="field">
+                  <label htmlFor="signup-level">Academic level</label>
+                  <select id="signup-level" value={form.level} onChange={update('level')}>
+                    <option value="Level 100">Level 100</option>
+                    <option value="Level 200">Level 200</option>
+                    <option value="Level 300">Level 300</option>
+                    <option value="Level 400">Level 400</option>
+                  </select>
+                </div>
+              </div>
 
-            <div className="field">
-              <label htmlFor="signup-role">I am a...</label>
-              <select id="signup-role" value={form.role} onChange={update('role')}>
-                <option value="student">Student</option>
-                <option value="lecturer">Lecturer</option>
-              </select>
-              <small className="muted">
-                Note: Lecturer accounts may require staff email verification once backend rules are live.
-              </small>
-            </div>
+              <div className="field">
+                <label htmlFor="signup-role">Role</label>
+                <select id="signup-role" value={form.role} onChange={update('role')}>
+                  <option value="student">Student</option>
+                  <option value="lecturer">Lecturer</option>
+                </select>
+              </div>
 
-            {error && <p className="auth-error">{error}</p>}
+              <div className="field">
+                <label htmlFor="signup-password">Password</label>
+                <input
+                  id="signup-password"
+                  type="password"
+                  placeholder="At least 8 characters"
+                  value={form.password}
+                  onChange={update('password')}
+                  minLength={6}
+                  required
+                />
+              </div>
 
-            <button className="btn" type="submit" disabled={loading}>
-              {loading ? 'Creating account…' : 'Create account'}
-            </button>
-          </form>
+              {error && <p className="auth-error">{error}</p>}
 
-          <p className="auth-footer">
-            Already have an account? <Link to="/login">Sign in</Link>
-          </p>
-        </div>
-      </section>
+              <button className="btn figma-full-btn" type="submit" disabled={loading}>
+                {loading ? 'Creating account…' : 'Create account →'}
+              </button>
+            </form>
+
+            <p className="auth-footer">
+              Already have an account? <Link to="/login">Sign in</Link>
+            </p>
+          </div>
+        </section>
+      </div>
     </div>
   )
 }
